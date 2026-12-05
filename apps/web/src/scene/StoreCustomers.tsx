@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Fixture, StoreLayout } from '@yh/contracts';
@@ -117,32 +117,21 @@ export function StoreCustomers({ layout, decorations = EMPTY_DECORATIONS, paused
     for (const mesh of [boxes.current,rounds.current,limbs.current]) mesh?.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     invalidate();
   }, [routes, invalidate]);
-  useEffect(() => {
-    if (paused) return;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    const refresh = () => {
-      if (timer) clearInterval(timer);
-      if (!document.hidden) timer = setInterval(invalidate, 1000/30);
-    };
-    refresh();
-    document.addEventListener('visibilitychange', refresh);
-    return () => { if (timer) clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [paused, invalidate]);
   useFrame((_, delta) => {
     if (paused || document.hidden) return;
-    elapsed.current += Math.min(delta,.1);
+    elapsed.current += Math.min(delta,.05);
     update(elapsed.current);
   });
   const capacity = Math.max(1,routes.length*12);
   return <group name="synthetic-store-customers">
     <instancedMesh ref={boxes} args={[undefined,undefined,capacity]} frustumCulled={false}>
-      <boxGeometry args={[1,1,1]}/><meshLambertMaterial/>
+      <boxGeometry args={[1,1,1]}/><meshStandardMaterial roughness={0.62} metalness={0.05} />
     </instancedMesh>
     <instancedMesh ref={rounds} args={[undefined,undefined,capacity]} frustumCulled={false}>
-      <sphereGeometry args={[.5,8,6]}/><meshLambertMaterial/>
+      <sphereGeometry args={[.5,14,10]}/><meshStandardMaterial roughness={0.54} metalness={0.04} />
     </instancedMesh>
     <instancedMesh ref={limbs} args={[undefined,undefined,capacity]} frustumCulled={false}>
-      <cylinderGeometry args={[1,1,1,6]}/><meshLambertMaterial/>
+      <cylinderGeometry args={[0.92,1,1,12]}/><meshStandardMaterial roughness={0.62} metalness={0.05} />
     </instancedMesh>
   </group>;
 }

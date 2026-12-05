@@ -1,21 +1,25 @@
 import {
   METRICS,
   isDecisionUsable,
+  type RuntimeEvent,
+  type RuntimeIntervention,
+  type RuntimeView,
+  type ScenarioComparison,
   type SignalKind,
   type TwinSignal,
   type TwinSnapshot,
   type ZoneState,
 } from '@yh/contracts';
+import type { WhatIfSimulationRequest } from '@yh/operating-runtime';
 import { sumMetricInWindow } from '@yh/twin-state';
 import { checkoutBaseline, runCheckoutScenario, TEACHING_WAGE_CNY_PER_HOUR, type CheckoutScenario } from '@yh/simulation';
 
 /**
- * S3 接缝：Agent 工具层是 S1+S2 的函数组合，不引入新的抽象缝隙。
+ * S3 接缝：Agent 工具层是 S1+S2+v3.2 Runtime 的函数组合。
  * 铁律：数值全部来自确定性计算；每个结果带证据（signal id / 时间 / 来源 / 分级）；
- * 数据不足时如实返回 UNKNOWN，绝不补数。
+ * 数据不足或离线时如实返回 UNKNOWN，绝不补数，LLM 无写权限。
  */
 
-/** Agent 默认随机种子（对比方案的"同种子"基准），避免散落的魔法数。 */
 export const DEFAULT_AGENT_SEED = 42;
 
 export interface AgentEvidence {
@@ -31,9 +35,14 @@ export interface AgentEvidence {
 export interface AgentToolResult {
   status: 'OK' | 'UNKNOWN' | 'ERROR';
   message?: string;
-  /** 结构化载荷（各工具自定义）。 */
   data: Record<string, unknown>;
   evidence: AgentEvidence[];
+}
+
+export interface AgentRuntimeContext {
+  view: RuntimeView;
+  simulate?: (request: WhatIfSimulationRequest) => ScenarioComparison;
+  queryEvents?: (filter: { type?: string; targetId?: string; limit?: number }) => RuntimeEvent[];
 }
 
 export interface AgentTools {
@@ -46,6 +55,18 @@ export interface AgentTools {
   simulate_intervention(args: { scenario: CheckoutScenario; seed?: number }): AgentToolResult;
   compare_scenarios(args: { seed?: number }): AgentToolResult;
   propose_action_plan(args: { scenarioId: string; scenario: CheckoutScenario; seed?: number }): AgentToolResult;
+  // v3.2 Live Operations Runtime 只读查询与分叉推演工具
+  get_runtime_status(): AgentToolResult;
+  query_runtime_events(args?: { type?: string; targetId?: string; limit?: number }): AgentToolResult;
+  get_checkout_status(args?: { checkoutZoneId?: string }): AgentToolResult;
+  get_stock_context(args?: { sku?: string; fixtureId?: string; zoneId?: string }): AgentToolResult;
+  simulate_runtime_intervention(args: {
+    targetType: 'CHECKOUT' | 'STOCK';
+    targetId: string;
+    actions: RuntimeIntervention[];
+    horizonMin?: number;
+    seed?: number;
+  }): AgentToolResult;
 }
 
 function evidenceOf(signal: TwinSignal): AgentEvidence {
@@ -76,7 +97,6 @@ function evidenceFromReading(zone: ZoneState, metric: string): AgentEvidence[] {
   ];
 }
 
-/** 共享的窗口聚合查询：sales/traffic 同形逻辑的唯一实现。 */
 function windowQuery(
   deps: { signals: TwinSignal[]; asOf: string },
   metric: string,
@@ -106,14 +126,14 @@ function windowQuery(
 
 export interface AgentToolDeps {
   snapshot: TwinSnapshot;
-  /** 投影所用的原始信号流（供窗口聚合与证据追溯）。 */
   signals: TwinSignal[];
   runScenario?: typeof runCheckoutScenario;
   defaultSeed?: number;
+  runtimeContext?: AgentRuntimeContext;
 }
 
 export function createAgentTools(deps: AgentToolDeps): AgentTools {
-  const { snapshot, signals } = deps;
+  const { snapshot, signals, runtimeContext } = deps;
   const runScenario = deps.runScenario ?? runCheckoutScenario;
   const defaultSeed = deps.defaultSeed ?? DEFAULT_AGENT_SEED;
   const asOf = snapshot.atTime;
@@ -131,6 +151,27 @@ export function createAgentTools(deps: AgentToolDeps): AgentTools {
         storeId: snapshot.storeId,
         snapshotId: snapshot.snapshotId,
         atTime: asOf,
+        ...(runtimeContext
+          ? {
+              runId: runtimeContext.view.ref.runId,
+              revision: runtimeContext.view.ref.revision,
+              phase: runtimeContext.view.phase,
+              dayIndex: runtimeContext.view.dayIndex,
+              businessDate: runtimeContext.view.businessDate,
+              dailyKpis: runtimeContext.view.dailyKpis,
+              offlineFeeds: runtimeContext.view.feedHealth.filter((f) => !f.online),
+              zoneRankings: runtimeContext.view.zoneStates
+                .filter((z) => z.feedOnline && z.occupancy !== null && z.capacityLimit !== null)
+                .map((z) => ({
+                  zoneId: z.zoneId,
+                  name: z.name,
+                  occupancy: z.occupancy,
+                  capacityLimit: z.capacityLimit,
+                  occupancyRatio: z.occupancyRatio,
+                }))
+                .sort((a, b) => (b.occupancyRatio ?? 0) - (a.occupancyRatio ?? 0)),
+            }
+          : {}),
         topAlerts: snapshot.alerts.map((a) => ({ alertId: a.alertId, severity: a.severity, zoneId: a.zoneId, reason: a.reason, rule: a.rule })),
         zones: Object.values(snapshot.zones).map((zone) => {
           const queueReading = zone.kpis[METRICS.queueLength];
@@ -159,11 +200,13 @@ export function createAgentTools(deps: AgentToolDeps): AgentTools {
           evidence: [],
         };
       }
+      const rtZone = runtimeContext?.view.zoneStates.find((z) => z.zoneId === zoneId);
       return {
         status: 'OK',
         data: {
           zoneId: zone.zoneId,
           zoneType: zone.zoneType,
+          ...(rtZone ? { runtimeZone: rtZone } : {}),
           kpis: Object.values(zone.kpis).map((r) => ({
             metric: r.metric,
             value: r.value,
@@ -199,6 +242,7 @@ export function createAgentTools(deps: AgentToolDeps): AgentTools {
           reason: a.reason,
           suggestedRole: a.suggestedRole,
         })),
+        ...(runtimeContext ? { alertEpisodes: runtimeContext.view.alertEpisodes.filter((e) => e.status !== 'RESOLVED') } : {}),
         counts: snapshot.alerts.reduce<Record<string, number>>((acc, a) => ({ ...acc, [a.severity]: (acc[a.severity] ?? 0) + 1 }), {}),
       },
       evidence: alertsEvidence(),
@@ -208,6 +252,15 @@ export function createAgentTools(deps: AgentToolDeps): AgentTools {
       const zone = snapshot.zones[zoneId];
       if (zone === undefined) {
         return { status: 'UNKNOWN', message: `布局中不存在分区 ${zoneId}`, data: { zoneId, metric: metric ?? null, cause: 'no-such-zone' }, evidence: [] };
+      }
+      const offlineFeed = runtimeContext?.view.feedHealth.find((f) => f.scopeId === zoneId && !f.online);
+      if (offlineFeed) {
+        return {
+          status: 'UNKNOWN',
+          message: `分区 ${zoneId} 的 ${offlineFeed.domain} 采集源已离线（自 ${offlineFeed.offlineSince ?? '未知时刻'}），当前读数为 UNKNOWN，不可按 0 人或正常解释；建议恢复数据源或人工巡检。`,
+          data: { zoneId, metric: metric ?? null, cause: 'feed-offline', offlineSince: offlineFeed.offlineSince, domain: offlineFeed.domain },
+          evidence: Object.values(zone.kpis).flatMap((r) => evidenceFromReading(zone, r.metric)),
+        };
       }
       if (metric !== undefined && zone.kpis[metric] === undefined) {
         return {
@@ -277,14 +330,12 @@ export function createAgentTools(deps: AgentToolDeps): AgentTools {
       const lanesAllOpen = lanesOpenNow >= baselineEval.baseline.totalLanes;
       const trio: CheckoutScenario[] = [
         { name: 'A 保持现状', lanesOpen: lanesOpenNow, extraStaff: 0, horizonMin: 30 },
-        // 通道已全开时如实说明"无法增开"，不冒充一个与 A 相同的增开方案。
         {
           name: lanesAllOpen ? 'B 无法增开（通道已全开）' : 'B 增开 1 条通道',
           lanesOpen: Math.min(lanesOpenNow + 1, baselineEval.baseline.totalLanes),
           extraStaff: 0,
           horizonMin: 30,
         },
-        // 方案 C 带合成教学时薪，便于工作台并排比较工时成本；假设里如实登记成本口径。
         { name: 'C 调 1 人支援收银', lanesOpen: lanesOpenNow, extraStaff: 1, horizonMin: 30, staffWageCnyPerHour: TEACHING_WAGE_CNY_PER_HOUR },
       ];
       const results = trio.map((scenario) => {
@@ -309,7 +360,6 @@ export function createAgentTools(deps: AgentToolDeps): AgentTools {
           snapshotId: snapshot.snapshotId,
           seed: seed ?? defaultSeed,
           scenarios: results,
-          /** 当前开放通道数（观测可用时为观测值，否则按通道总数假设）——供规则解释器构造调人方案。 */
           lanesOpenNow,
           lanesOpenAssumed,
           note: lanesOpenAssumed
@@ -341,6 +391,177 @@ export function createAgentTools(deps: AgentToolDeps): AgentTools {
         },
         evidence: [],
       };
+    },
+
+    get_runtime_status: () => {
+      if (!runtimeContext) {
+        return { status: 'UNKNOWN', message: '当前处于静态/旧时钟模式，未接入实时运行内核', data: {}, evidence: [] };
+      }
+      const v = runtimeContext.view;
+      return {
+        status: 'OK',
+        data: {
+          ref: v.ref,
+          phase: v.phase,
+          executionMode: v.executionMode,
+          mode: v.config.mode,
+          dayIndex: v.dayIndex,
+          businessDate: v.businessDate,
+          weekdayLabel: v.weekdayLabel,
+          dailyKpis: v.dailyKpis,
+          activeTasksCount: v.activeTasks.filter((t) => t.status === 'SCHEDULED' || t.status === 'RUNNING').length,
+          openAlertCount: v.alertEpisodes.filter((e) => e.status !== 'RESOLVED').length,
+          offlineFeeds: v.feedHealth.filter((f) => !f.online),
+          synthetic: true,
+        },
+        evidence: [],
+      };
+    },
+
+    query_runtime_events: (args = {}) => {
+      if (!runtimeContext) {
+        return { status: 'UNKNOWN', message: '未接入运行事件日志', data: { events: [] }, evidence: [] };
+      }
+      const limit = Math.max(1, Math.min(100, args.limit ?? 20));
+      const events = runtimeContext.queryEvents
+        ? runtimeContext.queryEvents({ ...args, limit })
+        : runtimeContext.view.recentEvents
+            .filter((e) => e.publicVisible)
+            .filter((e) => (args.type ? e.type === args.type : true))
+            .filter((e) => (args.targetId ? JSON.stringify(e.payload).includes(args.targetId) : true))
+            .slice(-limit);
+      return {
+        status: 'OK',
+        data: {
+          runId: runtimeContext.view.ref.runId,
+          revision: runtimeContext.view.ref.revision,
+          count: events.length,
+          events: events.map((e) => ({
+            eventId: e.eventId,
+            seq: e.seq,
+            at: e.at,
+            type: e.type,
+            payload: e.payload,
+          })),
+        },
+        evidence: [],
+      };
+    },
+
+    get_checkout_status: (args = {}) => {
+      if (!runtimeContext) {
+        return { status: 'UNKNOWN', message: '未接入实时运行收银状态', data: {}, evidence: [] };
+      }
+      const list = runtimeContext.view.checkoutStates;
+      const target = args.checkoutZoneId
+        ? list.find((c) => c.zoneId === args.checkoutZoneId)
+        : [...list].sort((a, b) => (b.queueLength ?? -1) - (a.queueLength ?? -1))[0];
+      if (!target) {
+        return { status: 'UNKNOWN', message: `未找到收银区 ${args.checkoutZoneId ?? ''}`, data: { checkouts: list }, evidence: [] };
+      }
+      const zone = snapshot.zones[target.zoneId];
+      if (!target.feedOnline) {
+        return {
+          status: 'UNKNOWN',
+          message: `${target.name}（${target.zoneId}）采集源离线，队列与到达率为 UNKNOWN，不能断言现场空闲或拥堵`,
+          data: { checkout: target },
+          evidence: zone ? evidenceFromReading(zone, METRICS.queueLength) : [],
+        };
+      }
+      return {
+        status: 'OK',
+        data: { checkout: target, allCheckouts: list },
+        evidence: zone
+          ? [
+              ...evidenceFromReading(zone, METRICS.queueLength),
+              ...evidenceFromReading(zone, METRICS.checkoutArrivalsPerMin),
+              ...evidenceFromReading(zone, METRICS.checkoutLanesOpen),
+            ]
+          : [],
+      };
+    },
+
+    get_stock_context: (args = {}) => {
+      if (!runtimeContext) {
+        return { status: 'UNKNOWN', message: '未接入实时库存台账', data: {}, evidence: [] };
+      }
+      const stockFeed = runtimeContext.view.feedHealth.find((f) => f.domain === 'STOCK');
+      if (stockFeed && !stockFeed.online) {
+        return {
+          status: 'UNKNOWN',
+          message: '库存采集源当前离线（UNKNOWN），无法判断货架或后仓余量，请先恢复采集或人工盘点',
+          data: { coverage: runtimeContext.view.stockCoverage, readings: [] },
+          evidence: [],
+        };
+      }
+      let readings = runtimeContext.view.stockReadings;
+      if (args.sku) readings = readings.filter((r) => r.key.sku === args.sku);
+      if (args.fixtureId) readings = readings.filter((r) => r.key.fixtureId === args.fixtureId);
+      if (args.zoneId) readings = readings.filter((r) => r.key.zoneId === args.zoneId);
+
+      if (readings.length === 0) {
+        return {
+          status: 'UNKNOWN',
+          message: `未找到匹配的受跟踪库存项（fixture=${args.fixtureId ?? '全部'}, sku=${args.sku ?? '全部'}, zone=${args.zoneId ?? '全部'}）；未覆盖设施库存为 UNKNOWN`,
+          data: { coverage: runtimeContext.view.stockCoverage, readings: [] },
+          evidence: [],
+        };
+      }
+      return {
+        status: 'OK',
+        data: {
+          coverage: runtimeContext.view.stockCoverage,
+          readings,
+          activeReplenishTasks: runtimeContext.view.activeTasks.filter((t) => t.kind === 'REPLENISH' && (t.status === 'SCHEDULED' || t.status === 'RUNNING')),
+        },
+        evidence: readings.slice(0, 6).map((r) => ({
+          signalId: `stock-${runtimeContext.view.ref.revision}-${r.stockId}`,
+          metric: 'stock_level',
+          observedAt: r.observedAt ?? runtimeContext.view.ref.simAt,
+          sourceId: r.sourceId,
+          kind: r.kind,
+          synthetic: true,
+          confidence: null,
+        })),
+      };
+    },
+
+    simulate_runtime_intervention: (args) => {
+      if (!runtimeContext || !runtimeContext.simulate) {
+        return { status: 'UNKNOWN', message: '当前上下文未启用运行内核分叉仿真器', data: {}, evidence: [] };
+      }
+      try {
+        const result = runtimeContext.simulate({
+          targetType: args.targetType,
+          targetId: args.targetId,
+          actions: args.actions,
+          horizonMin: args.horizonMin ?? 30,
+          seed: args.seed ?? defaultSeed,
+          replications: 5,
+        });
+        return {
+          status: 'OK',
+          data: { comparison: result },
+          evidence: [
+            {
+              signalId: result.resultId,
+              metric: args.targetType === 'CHECKOUT' ? 'queue_length' : 'stock_level',
+              observedAt: result.baselineRef.simAt,
+              sourceId: 'operating-runtime-fork',
+              kind: 'SIMULATED',
+              synthetic: true,
+              confidence: null,
+            },
+          ],
+        };
+      } catch (err) {
+        return {
+          status: 'ERROR',
+          message: err instanceof Error ? err.message : String(err),
+          data: {},
+          evidence: [],
+        };
+      }
     },
   };
 }

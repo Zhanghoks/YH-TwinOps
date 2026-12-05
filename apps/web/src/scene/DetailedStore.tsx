@@ -8,13 +8,14 @@ import { detailPartsAtLod, fixtureDetailLod, distantBoxSides, visibleBoxFaceIndi
 import { buildCityContext } from './cityContext';
 import { buildExteriorArchitecture } from './exteriorArchitecture';
 /** Original procedural teaching assets: geometry is a skin, StoreLayout remains authoritative. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Fixture, StoreLayout } from '@yh/contracts';
 import { buildFixtureDetail, type DetailPart, type DetailFixtureShape } from './detailGeometry';
 import { buildStoreArchitecture, type ArchitecturePart } from './storeArchitecture';
 import { buildReferenceArchitecture } from './referenceArchitecture';
+import { buildBuildingEnvelope, type RoofMode } from './buildingEnvelope';
 import { buildSurfacePixels, type SurfaceKind } from './materialSurface';
 
 interface Instance { part: DetailPart; fixture: DetailFixtureShape; selectable: boolean }
@@ -95,24 +96,50 @@ function Batch({ instances, primitive, material, onSelect, lod, boxSides }: {
     if (!instance.selectable) return;
     onSelect(instance.fixture.fixtureId);
   };
+  const isGlass = material === 'glass';
+  const isMetal = material === 'metal';
+  const roughnessVal = surface
+    ? (isMetal ? 0.68 : material === 'product' ? 0.72 : material === 'wood' ? 0.85 : 0.92)
+    : isGlass
+      ? 0.07
+      : material === 'rubber'
+        ? 0.88
+        : material === 'label'
+          ? 0.32
+          : 0.64;
+  const metalnessVal = isMetal ? 0.66 : isGlass ? 0.05 : material === 'product' ? 0.06 : 0.02;
+  const envIntensity = isGlass ? 1.55 : isMetal ? 1.25 : material === 'product' ? 0.95 : 0.78;
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, instances.length]} castShadow={material !== 'glass'} receiveShadow onPointerDown={click}>
-      {primitive === 'box' ? visibleBox ? <primitive object={visibleBox} attach="geometry"/> : <boxGeometry args={[1, 1, 1]} /> : lod==='far' ? <octahedronGeometry args={[.5,0]}/> : <sphereGeometry args={[0.5, 8, 6]} />}
-      {lod==='far' ? <meshLambertMaterial map={surface?.color ?? null} transparent={material==='glass'} opacity={material==='glass'?.25:1} depthWrite={material!=='glass'}/> : <meshStandardMaterial
-        map={surface?.color ?? null}
-        roughnessMap={surface?.roughness ?? null}
-        bumpMap={surface?.bump ?? null}
-        bumpScale={material === 'produceBed' ? .045 : material === 'wood' ? .012 : material === 'metal' ? .002 : .003}
-        roughness={surface ? 1 : material === 'glass' ? .18 : .78}
-        metalness={material === 'metal' ? .48 : 0}
-        transparent={material === 'glass'} opacity={material === 'glass' ? 0.25 : 1}
-        depthWrite={material !== 'glass'}
-      />}
+    <instancedMesh ref={ref} args={[undefined, undefined, instances.length]} castShadow={!isGlass && material !== 'product'} receiveShadow onPointerDown={click}>
+      {primitive === 'box' ? visibleBox ? <primitive object={visibleBox} attach="geometry"/> : <boxGeometry args={[1, 1, 1]} /> : lod === 'far' ? <sphereGeometry args={[0.5, 10, 8]} /> : <sphereGeometry args={[0.5, 14, 10]} />}
+      {isGlass ? (
+        <meshPhysicalMaterial
+          roughness={0.07}
+          metalness={0.05}
+          clearcoat={1}
+          clearcoatRoughness={0.06}
+          reflectivity={0.92}
+          envMapIntensity={1.55}
+          transparent
+          opacity={0.30}
+          depthWrite={false}
+        />
+      ) : (
+        <meshStandardMaterial
+          map={surface?.color ?? null}
+          roughnessMap={surface?.roughness ?? null}
+          bumpMap={surface?.bump ?? null}
+          bumpScale={material === 'produceBed' ? 0.048 : material === 'wood' ? 0.018 : isMetal ? 0.004 : 0.004}
+          roughness={roughnessVal}
+          metalness={metalnessVal}
+          envMapIntensity={envIntensity}
+        />
+      )}
     </instancedMesh>
   );
 }
 
-export function DetailedFixtures({ fixtures, decorations = [], selectedId, onSelect, compactFaces = false, stocked = true, f032Trial = false, pilotTrials = [], fillRequest }: {
+export const DetailedFixtures = memo(function DetailedFixtures({ fixtures, decorations = [], selectedId, onSelect, compactFaces = false, stocked = true, f032Trial = false, pilotTrials = [], fillRequest }: {
   fixtures: Fixture[]; decorations?: DetailFixtureShape[]; selectedId?: string; compactFaces?: boolean; stocked?: boolean; f032Trial?: boolean; pilotTrials?: readonly string[]; fillRequest?:SameSkuFillRequest; onSelect: (id: string) => void;
 }) {
   const camera=useThree(state=>state.camera);
@@ -161,12 +188,50 @@ export function DetailedFixtures({ fixtures, decorations = [], selectedId, onSel
       </mesh>
     </group>}
   </group>;
+});
+
+type ArchFinish = 'standard' | 'metal' | 'glossy' | 'foliage';
+
+function classifyArchFinish(part: ArchitecturePart): ArchFinish {
+  const id = part.id;
+  if (id.includes('parked-car-') || id.includes('truck-') || id.includes('car-') || id.includes('brand-badge') || id.includes('sign-board')) {
+    return 'glossy';
+  }
+  if (
+    id.includes('canopy') ||
+    id.includes('fascia') ||
+    id.includes('hvac') ||
+    id.includes('steel') ||
+    id.includes('rail') ||
+    id.includes('post') ||
+    id.includes('mullion') ||
+    id.includes('frame') ||
+    id.includes('skylight') ||
+    id.includes('cart-bay') ||
+    id.includes('rack') ||
+    id.includes('lamp')
+  ) {
+    return 'metal';
+  }
+  if (id.includes('tree') || id.includes('shrub') || id.includes('green') || id.includes('foliage') || id.includes('canopy-crown')) {
+    return 'foliage';
+  }
+  return 'standard';
 }
 
-function ArchitectureBatch({ parts, primitive, transparent, emissive, facade }: { facade:boolean; parts: ArchitecturePart[]; primitive: 'box' | 'sphere'; transparent: boolean; emissive: boolean }) {
+function ArchitectureBatch({ parts, primitive, transparent, emissive, facade, finish }: { facade: boolean; finish: ArchFinish; parts: ArchitecturePart[]; primitive: 'box' | 'sphere'; transparent: boolean; emissive: boolean }) {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const facadeMap=useMemo(()=>{if(!facade)return null;const t=new THREE.DataTexture(buildCityFacadePixels(),128,128,THREE.RGBAFormat);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;},[facade]);
-  useEffect(()=>()=>facadeMap?.dispose(),[facadeMap]);
+  const facadeMap = useMemo(() => {
+    if (!facade) return null;
+    const t = new THREE.DataTexture(buildCityFacadePixels(), 128, 128, THREE.RGBAFormat);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  }, [facade]);
+  useEffect(() => () => facadeMap?.dispose(), [facadeMap]);
   useLayoutEffect(() => {
     if (!ref.current) return;
     const transform = new THREE.Object3D();
@@ -182,14 +247,92 @@ function ArchitectureBatch({ parts, primitive, transparent, emissive, facade }: 
     if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true;
     ref.current.computeBoundingSphere();
   }, [parts]);
-  return <instancedMesh ref={ref} args={[undefined, undefined, parts.length]} castShadow={!transparent && !emissive} receiveShadow={!emissive}>
-    {primitive === 'sphere' ? <sphereGeometry args={[.5, 10, 8]} /> : <boxGeometry args={[1, 1, 1]} />}
-    {facade?<meshLambertMaterial map={facadeMap}/>:<meshStandardMaterial roughness={transparent ? .15 : .65} metalness={transparent ? .1 : .12} transparent={transparent} opacity={transparent ? .22 : 1} depthWrite={!transparent} emissive={emissive ? '#ffdca0' : '#000000'} emissiveIntensity={emissive ? .7 : 0} />}
-  </instancedMesh>;
+  const roughness = finish === 'glossy' ? 0.20 : finish === 'metal' ? 0.32 : finish === 'foliage' ? 0.74 : 0.60;
+  const metalness = finish === 'glossy' ? 0.44 : finish === 'metal' ? 0.66 : finish === 'foliage' ? 0.02 : 0.12;
+  const envMapIntensity = finish === 'glossy' ? 1.45 : finish === 'metal' ? 1.3 : finish === 'foliage' ? 0.52 : 0.78;
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, parts.length]} castShadow={!transparent && !emissive} receiveShadow={!emissive}>
+      {primitive === 'sphere' ? <sphereGeometry args={[0.5, 14, 10]} /> : <boxGeometry args={[1, 1, 1]} />}
+      {facade ? (
+        <meshStandardMaterial map={facadeMap} roughness={0.28} metalness={0.40} envMapIntensity={1.4} />
+      ) : transparent ? (
+        <meshPhysicalMaterial
+          roughness={0.07}
+          metalness={0.08}
+          clearcoat={1}
+          clearcoatRoughness={0.06}
+          reflectivity={0.92}
+          envMapIntensity={1.6}
+          transparent
+          opacity={0.30}
+          depthWrite={false}
+        />
+      ) : finish === 'glossy' ? (
+        <meshPhysicalMaterial
+          roughness={roughness}
+          metalness={metalness}
+          clearcoat={0.85}
+          clearcoatRoughness={0.14}
+          envMapIntensity={envMapIntensity}
+          emissive={emissive ? '#ffdca0' : '#000000'}
+          emissiveIntensity={emissive ? 0.82 : 0}
+        />
+      ) : (
+        <meshStandardMaterial
+          roughness={roughness}
+          metalness={metalness}
+          envMapIntensity={envMapIntensity}
+          emissive={emissive ? '#ffdca0' : '#000000'}
+          emissiveIntensity={emissive ? 0.82 : 0}
+        />
+      )}
+    </instancedMesh>
+  );
+}
+
+/** Legacy shell/exterior ID prefixes superseded by 1:1 buildingEnvelope on the reference store. */
+const LEGACY_ENVELOPE_PREFIXES = [
+  'entrance-cart-rack',
+  'front-fascia',
+  'front-warm-light',
+  'side-',
+  'rear-service-plinth',
+  'rear-warm-cove',
+  'rear-lamp-',
+  'planter-',
+  'shrub-',
+  'entrance-planter-',
+  'entry-canopy',
+  'entry-fascia',
+  'entry-light',
+  'entry-post-',
+  'site-road-side-1',
+  'side-dash-1-',
+  'site-parking',
+  'parking-line-',
+  'parked-car-',
+  'tree-east-',
+  'streetlamp-1-',
+  'streetlamp-head-1-',
+] as const;
+
+function keepForReferenceEnvelope(part: ArchitecturePart): boolean {
+  if (/^front-\d+-/.test(part.id)) return false;
+  return !LEGACY_ENVELOPE_PREFIXES.some((prefix) => part.id.startsWith(prefix));
 }
 
 /** Perimeter-only architectural context, never added to business collision geometry. */
-export function StoreEnvelope({ layout, center, reference = false }: { layout: StoreLayout; center: readonly [number, number]; reference?: boolean }) {
+export const StoreEnvelope = memo(function StoreEnvelope({
+  layout,
+  center,
+  reference = false,
+  roofMode = 'cutaway',
+}: {
+  layout: StoreLayout;
+  center: readonly [number, number];
+  reference?: boolean;
+  roofMode?: RoofMode;
+}) {
   const w = layout.widthM;
   const d = layout.depthM;
   const floorSurface = useSurfaceMaps(reference ? 'floorTile' : undefined, w / 2, d / 2);
@@ -210,19 +353,55 @@ export function StoreEnvelope({ layout, center, reference = false }: { layout: S
   useEffect(() => () => signTexture.dispose(), [signTexture]);
   const batches = useMemo(() => {
     const shell = buildStoreArchitecture(w, d, reference ? { entranceCenterX: -22.5, entranceWidthM: 23, neutralFacade: true } : {});
-    const interiorParts = reference ? [...shell.filter((p) => !p.id.startsWith('entrance-cart-rack')), ...buildReferenceArchitecture(layout.fixtures)] : shell;
-    const parts = [...interiorParts, ...buildExteriorArchitecture(w,d,reference ? -22.5 : 0), ...buildCityContext(w,d), ...buildUrbanFabric(w,d)];
-    return (['box', 'sphere'] as const).flatMap((primitive) => [false, true].flatMap((transparent) => [false, true].flatMap((emissive) => [false,true].map(facade=>({
-      primitive, transparent, emissive, facade,
-      parts: parts.filter((p) => p.primitive === primitive && !!p.transparent === transparent && !!p.emissive === emissive && hasCityFacade(p.id)===facade),
-    }))))).filter((batch) => batch.parts.length > 0);
-  }, [w, d, reference, layout.fixtures]);
+    const exterior = buildExteriorArchitecture(w, d, reference ? -22.5 : 0);
+    const envelopeParts = reference ? buildBuildingEnvelope(w, d, { entryX: -22.5, roofMode }) : [];
+    const interiorParts = reference
+      ? [...shell.filter(keepForReferenceEnvelope), ...buildReferenceArchitecture(layout.fixtures)]
+      : shell;
+    const filteredExterior = reference ? exterior.filter(keepForReferenceEnvelope) : exterior;
+    const parts = [
+      ...interiorParts,
+      ...filteredExterior,
+      ...envelopeParts,
+      ...buildCityContext(w, d),
+      ...buildUrbanFabric(w, d),
+    ];
+    const finishes: readonly ArchFinish[] = ['standard', 'metal', 'glossy', 'foliage'];
+    return (['box', 'sphere'] as const)
+      .flatMap((primitive) =>
+        [false, true].flatMap((transparent) =>
+          [false, true].flatMap((emissive) =>
+            [false, true].flatMap((facade) =>
+              finishes.map((finish) => ({
+                primitive,
+                transparent,
+                emissive,
+                facade,
+                finish,
+                parts: parts.filter((p) => {
+                  const isFacade = hasCityFacade(p.id);
+                  const partFinish = isFacade || p.transparent ? 'standard' : classifyArchFinish(p);
+                  return (
+                    p.primitive === primitive &&
+                    !!p.transparent === transparent &&
+                    !!p.emissive === emissive &&
+                    isFacade === facade &&
+                    partFinish === finish
+                  );
+                }),
+              })),
+            ),
+          ),
+        ),
+      )
+      .filter((batch) => batch.parts.length > 0);
+  }, [w, d, reference, roofMode, layout.fixtures]);
   return <group position={[center[0], 0, center[1]]}>
     <mesh position={[0, -.13, 0]} receiveShadow>
-      <boxGeometry args={[w + .6, .24, d + .6]} /><meshStandardMaterial color={reference ? '#ecebe5' : '#e8e2d3'} roughness={.72} />
+      <boxGeometry args={[w + .6, .24, d + .6]} /><meshStandardMaterial color={reference ? '#ecebe5' : '#e8e2d3'} roughness={.62} metalness={.05} />
     </mesh>
     {reference && <mesh position={[0, -.008, 0]} rotation={[-Math.PI / 2,0,0]} receiveShadow>
-      <planeGeometry args={[w,d]} /><meshStandardMaterial color="#f1f0e9" map={floorSurface?.color} roughnessMap={floorSurface?.roughness} bumpMap={floorSurface?.bump} roughness={1} bumpScale={.004} />
+      <planeGeometry args={[w,d]} /><meshStandardMaterial color="#eee8dc" map={floorSurface?.color} roughnessMap={floorSurface?.roughness} bumpMap={floorSurface?.bump} roughness={0.44} metalness={0.08} envMapIntensity={1.22} bumpScale={.007} />
     </mesh>}
     {!reference && <>
     {Array.from({ length: Math.floor(w / 2) + 1 }, (_, i) => <mesh key={`x-${i}`} position={[-w / 2 + i * 2, .002, 0]}>
@@ -232,12 +411,12 @@ export function StoreEnvelope({ layout, center, reference = false }: { layout: S
       <boxGeometry args={[w, .005, .024]} /><meshBasicMaterial color="#ded8cb" />
     </mesh>)}
     </>}
-    <mesh position={[0, 1.8, -d / 2 - .45]} receiveShadow>
+    {!reference && <mesh position={[0, 1.8, -d / 2 - .45]} receiveShadow>
       <boxGeometry args={[w + .5, 3.6, .28]} /><meshStandardMaterial color="#e0d8c8" roughness={.8} />
-    </mesh>
+    </mesh>}
     {!reference && <mesh position={[0, 2.9, d / 2 + .39]}>
       <planeGeometry args={[Math.min(w * .45, 18), .82]} /><meshBasicMaterial map={signTexture} toneMapped={false} />
     </mesh>}
-    {batches.map((batch) => <ArchitectureBatch key={`${batch.primitive}-${batch.transparent}-${batch.emissive}-${batch.facade}`} {...batch} />)}
+    {batches.map((batch) => <ArchitectureBatch key={`${batch.primitive}-${batch.transparent}-${batch.emissive}-${batch.facade}-${batch.finish}`} {...batch} />)}
   </group>;
-}
+});

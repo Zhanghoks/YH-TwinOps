@@ -109,20 +109,21 @@
 @media(max-width:390px) {.agent-shell .agent-tabs [data-slot='tabs-tab']>svg {display:none;}.ba-prompt-controls [data-slot='field-description'] {max-width:104px;line-height:1.5;}.agent-workspace .agent-empty-heading h3 {font-size:23px;}}
 
 /* IceCreamHarness home → conversation composition (pinned upstream, not demo timing). */
-.agent-shell .agent-shell-head {padding:14px 18px 10px;}
-.agent-shell .ba-shell-mark {width:28px;height:28px;border-radius:8px;background:#fff;}
+.agent-shell .agent-shell-head {min-height:58px;display:flex;align-items:center;padding:8px 18px;border-bottom:1px solid var(--ba-line);}
+.agent-shell .ba-shell-identity {width:100%;}
+.agent-shell .ba-shell-mark {width:30px;height:30px;border-radius:9px;background:#fff;}
 .agent-shell .ba-shell-eyebrow {display:none;}
-.agent-shell .agent-shell-title {font-size:13px;}
+.agent-shell .agent-shell-title {font-size:14px;font-weight:650;}
 .agent-shell .agent-tabs [data-slot='tabs-list'] {margin:0 16px;padding:0;gap:12px;background:transparent;border:0;border-bottom:1px solid var(--ba-line);border-radius:0;}
-.agent-shell .agent-tabs [data-slot='tabs-tab'] {padding:9px 0;font-size:10px;gap:4px;border-radius:0;}
+.agent-shell .agent-tabs [data-slot='tabs-tab'] {padding:9px 0;font-size:11px;gap:4px;border-radius:0;}
 .agent-shell .agent-tabs [data-slot='tabs-tab'][data-selected] {color:var(--ba-accent);}
 .agent-shell .agent-tabs [data-slot='tabs-indicator'] {background:transparent;border-bottom:2px solid var(--ba-accent);border-radius:0;box-shadow:none;}
 .agent-shell .agent-shell-body:has(.agent-workspace) {padding:0;background:#fbfcfc;}
 .agent-dialog.agent-workspace {gap:0;position:relative;}
-.ba-session-strip {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 20px;flex:none;font-size:9px;color:#748078;border-bottom:1px solid #edf0ee;}
-.ba-session-details {min-width:0;}
+.ba-session-strip {position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 20px;flex:none;font-size:10px;color:#748078;border-bottom:1px solid #edf0ee;}
+.ba-session-details {position:relative;min-width:0;}
 .ba-session-details summary {cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px;}
-.ba-session-popover {position:absolute;top:38px;right:16px;left:16px;z-index:5;border:1px solid #dfe6e1;background:white;padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px #20352a16;line-height:1.8;}
+.ba-session-popover {position:absolute;top:calc(100% + 8px);right:0;width:min(320px,calc(100vw - 48px));z-index:20;border:1px solid #dfe6e1;background:white;padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px #20352a16;line-height:1.7;color:var(--ba-ink);}
 .ba-session-popover p {margin:4px 0;}
 .ba-session-popover svg {vertical-align:middle;margin-right:4px;}
 .agent-workspace .agent-data-badge {border:0;background:transparent;padding:0;font-size:9px;}
@@ -149,8 +150,9 @@
 .agent-workspace .chat-turns {gap:30px;}
 .agent-workspace .chat-bubble-user {background:#eef1ef;border:0;border-radius:12px;padding:10px 14px;font-size:13px;box-shadow:0 0 0 1px #e5e9e6;}
 .agent-workspace .chat-bubble-assistant {font-size:13px;}
-.agent-shell .statusbar {position:relative;padding:8px 16px;background:#fbfcfc;font-size:9px;}
+.agent-shell .statusbar {position:relative;padding:8px 16px;background:#fbfcfc;font-size:10px;}
+.ba-scene-details {position:relative;}
 .ba-scene-details summary {cursor:pointer;}
-.ba-scene-popover {position:absolute;bottom:34px;left:12px;right:12px;z-index:6;max-height:340px;overflow:auto;padding:14px;border:1px solid #dfe6e1;border-radius:10px;background:#fff;box-shadow:0 -6px 24px #20352a16;line-height:1.8;}
+.ba-scene-popover {position:absolute;bottom:calc(100% + 10px);left:0;width:min(340px,calc(100vw - 48px));z-index:20;max-height:340px;overflow:auto;padding:14px;border:1px solid #dfe6e1;border-radius:10px;background:#fff;box-shadow:0 -6px 24px #20352a16;line-height:1.7;color:var(--ba-ink);}
 @media(max-width:1100px) {.ba-session-details summary {max-width:170px;}.agent-workspace .agent-empty-heading h3 {font-size:22px;}.agent-workspace .agent-transcript [data-slot='scroll-area-content'] {padding:22px 16px;}}
 @media(max-width:900px) {.agent-shell .agent-shell-body:has(.agent-dialog.agent-workspace) {overflow:auto;}.agent-dialog.agent-workspace {height:650px;min-height:650px;}.agent-workspace .agent-transcript [data-slot='scroll-area-viewport'] {max-height:none;}.agent-workspace .chat-empty {max-width:480px;}.ba-composer-dock {padding:14px 18px 18px;}}

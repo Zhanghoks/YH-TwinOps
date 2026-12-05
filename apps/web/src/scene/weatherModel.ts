@@ -1,6 +1,6 @@
 export type SimulatedWeather = 'sunny' | 'overcast' | 'rain';
 export const WEATHER_PRESETS = {
-  sunny: { zenith:'#669fc4', horizon:'#e4ece9', ambient:1.25, sun:2.65, sunColor:'#fff3de', cloud:.12 },
+  sunny: { zenith:'#669fc4', horizon:'#ebeae2', ambient:1.32, sun:2.85, sunColor:'#ffecd0', cloud:.12 },
   overcast: { zenith:'#8d9ba7', horizon:'#dce1df', ambient:1.65, sun:.85, sunColor:'#e7eef5', cloud:.55 },
   rain: { zenith:'#536674', horizon:'#acb9c1', ambient:1.50, sun:.55, sunColor:'#d1e0ec', cloud:.82 },
 } as const;

@@ -34,15 +34,15 @@ export function buildSurfacePixels(kind: SurfaceKind, size = 64): SurfacePixels 
     } else if (kind === 'brushedMetal') {
       const brush = noise(x, 0);
       color = 246 + brush * 4 + n * 2;
-      roughness = 132 + brush * 12 + n * 4;
+      roughness = 92 + brush * 18 + n * 6;
       height = 128 + (brush - .5) * 3;
     } else if (kind === 'packaging') {
       const label = u > .15 && u < .85 && v > .27 && v < .7;
       const stripe = v < .10 || v > .91;
       const abstractMark = label && v > .54 && v < .63 && Math.floor(u * 28) % 3 === 0;
       color = abstractMark ? 180 : label ? 250 : stripe ? 204 : 224 + n * 8;
-      roughness = label ? 178 + n * 12 : 117 + n * 18;
-      height = label ? 133 : 128;
+      roughness = label ? 156 + n * 14 : 84 + n * 18;
+      height = label ? 134 : 128;
     } else if (kind === 'produceBed') {
       // Original repeated mound relief under the bounded 3D surface pieces. This is
       // illustrative produce mass, not an item count or photographic texture.
@@ -52,16 +52,16 @@ export function buildSurfacePixels(kind: SurfaceKind, size = 64): SurfacePixels 
       const radius = Math.sqrt(dx * dx + dy * dy);
       const mound = Math.sqrt(Math.max(0, 1 - (radius / .48) ** 2));
       color = 160 + mound * 88 + n * 7;
-      roughness = 185 + n * 18;
+      roughness = 148 + n * 20;
       height = 70 + mound * 150;
     } else if (kind === 'floorTile') {
       const grout = x === 0 || y === 0;
-      color = grout ? 204 : 245 + n * 8;
-      roughness = grout ? 228 : 168 + n * 16;
-      height = grout ? 100 : 128 + n * 2;
+      color = grout ? 204 : 246 + n * 7;
+      roughness = grout ? 232 : 108 + n * 16;
+      height = grout ? 98 : 128 + n * 2;
     } else {
       color = 242 + n * 12;
-      roughness = 156 + n * 35;
+      roughness = 122 + n * 30;
       height = 126 + n * 8;
     }
     const offset = (y * size + x) * 4;

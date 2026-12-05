@@ -12,10 +12,15 @@ export function makeCheckoutReplacement(model:CheckoutReplacementModel):THREE.Gr
     const key=p.material+':'+p.color;
     let mat=materials.get(key);
     if(!mat){
-      mat=new THREE.MeshStandardMaterial({color:p.color,roughness:p.material==='rubber'?.85:.52,metalness:p.material==='metal'?.30:.04});
+      mat=new THREE.MeshStandardMaterial({
+        color:p.color,
+        roughness:p.material==='rubber'?.84:p.material==='metal'?.26:.42,
+        metalness:p.material==='metal'?.68:.06,
+        envMapIntensity:p.material==='metal'?1.28:1.05,
+      });
       materials.set(key,mat);
     }
-    const geometry=p.primitive==='box'?new THREE.BoxGeometry(...p.size):new THREE.SphereGeometry(.5,8,6).scale(...p.size);
+    const geometry=p.primitive==='box'?new THREE.BoxGeometry(...p.size):new THREE.SphereGeometry(.5,16,12).scale(...p.size);
     const mesh=new THREE.Mesh(geometry,mat);
     mesh.name=p.id;
     mesh.position.set(...p.position);

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { TwinSignal } from '@yh/contracts';
 import { baselineSignals, injectSignals } from './synthetic';
 
-export type ViewLayer = 'none' | 'traffic' | 'queue' | 'coverage';
+export type ViewLayer = 'none' | 'traffic' | 'queue' | 'stock' | 'sales' | 'coverage';
 export type Selection = { kind: 'zone' | 'fixture'; id: string } | null;
 
 interface WorkbenchState {

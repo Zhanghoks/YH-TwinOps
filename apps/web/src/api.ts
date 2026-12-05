@@ -5,7 +5,7 @@
 
 import type { AgentAnswer } from '@yh/agent/rules';
 import type { PiAgentAnswer } from '@yh/agent';
-import type { StoreLayout, TwinSignal } from '@yh/contracts';
+import type { ApprovalExecutionStatus, RuntimeIntervention, StoreLayout, TwinSignal } from '@yh/contracts';
 
 export type StoreAgentAnswer = AgentAnswer | PiAgentAnswer;
 
@@ -27,12 +27,22 @@ export async function fetchAgentStatus(): Promise<AgentEngineStatus | null> {
   }
 }
 
-export async function askStoreAgent(input: {
-  question: string;
-  at: string;
-  layout: StoreLayout;
-  signals: TwinSignal[];
-}): Promise<StoreAgentAnswer> {
+export type StoreAgentAskInput =
+  | {
+      mode: 'runtime';
+      runId: string;
+      revision?: number;
+      question: string;
+      selection?: { zoneId?: string; fixtureId?: string; sku?: string };
+    }
+  | {
+      question: string;
+      at: string;
+      layout: StoreLayout;
+      signals: TwinSignal[];
+    };
+
+export async function askStoreAgent(input: StoreAgentAskInput): Promise<StoreAgentAnswer> {
   const res = await fetch('/api/agent/ask', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -57,6 +67,14 @@ export interface ApprovalRecord {
   decidedBy: string | null;
   rolledBackAt: string | null;
   taskSheet: Record<string, unknown> | null;
+  runId?: string;
+  baselineRevision?: number;
+  resultId?: string;
+  branchId?: string;
+  intervention?: RuntimeIntervention;
+  validUntilSimMinute?: number;
+  executionStatus?: ApprovalExecutionStatus;
+  executionNote?: string;
 }
 
 export interface ApprovalInput {
@@ -66,6 +84,12 @@ export interface ApprovalInput {
   snapshotId: string;
   seed: number;
   summary: Record<string, unknown>;
+  runId?: string;
+  baselineRevision?: number;
+  resultId?: string;
+  branchId?: string;
+  intervention?: RuntimeIntervention;
+  validUntilSimMinute?: number;
 }
 
 const LS_KEY = 'yh-approval-sandbox-local';

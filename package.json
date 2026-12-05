@@ -12,8 +12,7 @@
     "packages/*",
     "apps/*",
     "StoreX",
-    "StoreX-Chain",
-    "YH-TwinOps"
+    "StoreX-Chain"
   ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/simulator/tsconfig.json --noEmit && tsc -p apps/associate/tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit && tsc -p apps/api/tsconfig.json --noEmit && tsc -p e2e/tsconfig.json --noEmit",
@@ -27,7 +26,11 @@
     "industry-report": "tsx apps/sim-cli/src/main.ts industry-report",
     "notices": "node scripts/third-party-notices.mjs",
     "llm:eval": "tsx apps/server/src/llmEval.ts",
-    "dev": "npm run dev -w @storewright/simulator",
+    "dev": "tsx server.ts",
+    "start": "NODE_ENV=production tsx server.ts",
+    "build": "npm run build -w @yh/web",
+    "lint": "npm run typecheck -w @yh/web && npm run typecheck -w @yh/api",
+    "dev:sim": "npm run dev -w @storewright/simulator",
     "web": "npm run dev -w @yh/web",
     "api": "npm run dev -w @yh/api",
     "build:sim": "npm run build -w @storewright/simulator",

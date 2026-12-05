@@ -1,4 +1,4 @@
-export type { AgentEvidence, AgentToolResult, AgentToolDeps, AgentTools } from './tools';
+export type { AgentEvidence, AgentRuntimeContext, AgentToolResult, AgentToolDeps, AgentTools } from './tools';
 export { createAgentTools } from './tools';
 export type { AgentAnswer } from './rules';
 export { answerLocally } from './rules';

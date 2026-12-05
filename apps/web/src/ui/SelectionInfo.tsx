@@ -1,9 +1,9 @@
-/** 选中详情：分区 KPI / 设施语义信息；无数据时如实显示，绝不补假数（US-14、AT-03）。 */
-import type { TwinSnapshot } from '@yh/contracts';
+/** 选中详情：分区 KPI / 设施语义与受管库存信息；无数据时如实显示 UNKNOWN，绝不补假数（US-14、AT-03、AT-21）。 */
+import type { RuntimeStockReading, RuntimeView, StoreLayout, TwinSnapshot } from '@yh/contracts';
 import { LocateFixed } from 'lucide-react';
 import { BeautifulButton } from './beautiful/Button';
 import './ReviewTabs.css';
-import { layout } from '../data';
+import { layout as defaultLayout } from '../data';
 import { useWorkbench } from '../state';
 
 const METRIC_LABELS: Record<string, string> = {
@@ -21,6 +21,14 @@ const METRIC_LABELS: Record<string, string> = {
   checkout_qualified_staff_count: '持收银资格人数',
 };
 
+const STOCK_STATUS_LABEL: Record<RuntimeStockReading['status'], { label: string; tone: string }> = {
+  NORMAL: { label: '正常', tone: 'approved' },
+  LOW: { label: '低库存', tone: 'warning' },
+  SHELF_OUT_BACKROOM_OK: { label: '货架空·后仓有货', tone: 'critical' },
+  STORE_OUT: { label: '全店缺货', tone: 'critical' },
+  UNKNOWN: { label: 'UNKNOWN', tone: 'stale' },
+};
+
 function KindBadge({ kind, stale }: { kind: string; stale: boolean }): React.JSX.Element {
   return (
     <span className="yh-review-tag" data-tone={stale ? 'stale' : kind.toLowerCase()}>
@@ -29,12 +37,45 @@ function KindBadge({ kind, stale }: { kind: string; stale: boolean }): React.JSX
   );
 }
 
-export function SelectionInfo({ snapshot }: { snapshot: TwinSnapshot }) {
+function StockList({ readings }: { readings: RuntimeStockReading[] }): React.JSX.Element {
+  return (
+    <>
+      <h4>受管商品库存（合成实时）</h4>
+      {readings.map((r) => {
+        const badge = STOCK_STATUS_LABEL[r.status];
+        return (
+          <div key={r.stockId} className="yh-selection-kpi">
+            <strong>{r.skuName}</strong>（<code>{r.key.sku}</code>）{' '}
+            <span className="yh-review-tag" data-tone={badge.tone}>
+              {badge.label}
+            </span>
+            <div className="yh-review-text-muted">
+              货架 {r.shelfAvailable ?? 'UNKNOWN'} · 后仓 {r.backroomAvailable ?? 'UNKNOWN'} · 在途 {r.replenishmentInTransit ?? 'UNKNOWN'} {r.unit} · 未满足 {r.unmetDemandTotal}
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+export function SelectionInfo({
+  snapshot,
+  layout = defaultLayout,
+  runtimeView,
+}: {
+  snapshot: TwinSnapshot;
+  layout?: StoreLayout;
+  runtimeView?: RuntimeView | null;
+}) {
   const selection = useWorkbench((s) => s.selection);
   const select = useWorkbench((s) => s.select);
   if (selection === null) {
     return (
-      <p className="yh-selection-hint"><LocateFixed size={14} aria-hidden="true" />点击场景中的分区或设施查看语义数据；空白处点击取消选择。</p>
+      <p className="yh-selection-hint">
+        <LocateFixed size={14} aria-hidden="true" />
+        点击场景中的分区或设施查看语义与实时库存数据；空白处点击取消选择。
+      </p>
     );
   }
   if (selection.kind === 'fixture') {
@@ -42,6 +83,9 @@ export function SelectionInfo({ snapshot }: { snapshot: TwinSnapshot }) {
     if (fixture === undefined) return null;
     const zone = snapshot.zones[fixture.zoneId];
     const fixtureState = zone?.fixtures[fixture.fixtureId];
+    const fixtureStocks = runtimeView?.stockReadings.filter(
+      (r) => r.key.scope === 'FIXTURE' && r.key.fixtureId === fixture.fixtureId,
+    ) ?? [];
     return (
       <div className="yh-selection">
         <div className="yh-review-card-title">
@@ -68,6 +112,13 @@ export function SelectionInfo({ snapshot }: { snapshot: TwinSnapshot }) {
           <dt>容量</dt>
           <dd>{fixture.capacity ?? '—'}</dd>
         </dl>
+        {runtimeView && (
+          fixtureStocks.length > 0 ? (
+            <StockList readings={fixtureStocks} />
+          ) : (
+            <div className="yh-review-text-muted">库存未知（UNKNOWN · 该设施未纳入受管货架库存覆盖，绝不伪造库存数）。</div>
+          )
+        )}
         {fixtureState !== undefined && Object.keys(fixtureState.kpis).length > 0 && (
           <>
             <h4>设施级读数</h4>
@@ -78,7 +129,9 @@ export function SelectionInfo({ snapshot }: { snapshot: TwinSnapshot }) {
             ))}
           </>
         )}
-        {fixtureState !== undefined && Object.keys(fixtureState.kpis).length === 0 && <div className="yh-review-text-muted">该设施暂无关联时序数据（无数据，如实显示）。</div>}
+        {!runtimeView && fixtureState !== undefined && Object.keys(fixtureState.kpis).length === 0 && (
+          <div className="yh-review-text-muted">该设施暂无关联时序数据（无数据，如实显示）。</div>
+        )}
       </div>
     );
   }
@@ -87,6 +140,8 @@ export function SelectionInfo({ snapshot }: { snapshot: TwinSnapshot }) {
   if (zone === undefined) return null;
   const meta = layout.zones.find((z) => z.zoneId === selection.id);
   const kpis = Object.values(zone.kpis);
+  const runtimeZone = runtimeView?.zoneStates.find((z) => z.zoneId === selection.id);
+  const zoneStocks = runtimeView?.stockReadings.filter((r) => r.key.zoneId === selection.id) ?? [];
   return (
     <div className="yh-selection">
       <div className="yh-review-card-title">
@@ -98,23 +153,32 @@ export function SelectionInfo({ snapshot }: { snapshot: TwinSnapshot }) {
         </BeautifulButton>
       </div>
       <dl className="yh-review-kv">
+        {runtimeZone && (
+          <>
+            <dt>实时在场</dt>
+            <dd>
+              {runtimeZone.feedOnline ? `${runtimeZone.occupancy ?? 'UNKNOWN'} / ${runtimeZone.capacityLimit ?? '—'} 人` : 'UNKNOWN（传感器离线）'}
+            </dd>
+            <dt>今日累计进区 / 销售</dt>
+            <dd>
+              {runtimeZone.entriesToday} 人 · ¥{(runtimeZone.revenueCentsToday / 100).toFixed(0)}
+            </dd>
+          </>
+        )}
         <dt>信号总数</dt>
         <dd>{zone.coverage.totalSignals}</dd>
-        <dt>UNKNOWN</dt>
-        <dd>{zone.coverage.unknownCount}</dd>
-        <dt>过期</dt>
-        <dd>{zone.coverage.staleCount}</dd>
+        <dt>UNKNOWN / 过期</dt>
+        <dd>
+          {zone.coverage.unknownCount} / {zone.coverage.staleCount}
+        </dd>
         <dt>最新观测</dt>
         <dd>{zone.coverage.lastObservedAt ?? '无'}</dd>
       </dl>
+      {zoneStocks.length > 0 && <StockList readings={zoneStocks.slice(0, 6)} />}
       {kpis.length === 0 && <div className="yh-review-text-muted">该分区暂无任何信号（无数据，如实显示）。</div>}
       {kpis.map((k) => (
         <div key={k.metric} className="yh-selection-kpi">
-          {METRIC_LABELS[k.metric] ?? k.metric}：<strong>{k.value ?? '无数据'}</strong> {k.unit} <KindBadge kind={k.kind} stale={k.stale} />
-          <span className="yh-review-text-muted">
-            {' '}
-            @ {k.observedAt.replace('T', ' ').replace('Z', '')} · 证据 {k.evidenceIds.join('、') || '—'}
-          </span>
+          {METRIC_LABELS[k.metric] ?? k.metric}：<strong>{k.value ?? 'UNKNOWN'}</strong> {k.unit} <KindBadge kind={k.kind} stale={k.stale} />
         </div>
       ))}
     </div>

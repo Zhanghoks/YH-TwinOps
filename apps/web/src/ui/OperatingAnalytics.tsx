@@ -5,7 +5,26 @@ import { buildOperatingScenario, type OperatingHour, type OperatingScenario } fr
 import type { LiveOperatingScenario } from '../operatingClock';
 import './OperatingAnalytics.css';
 
-type Props = { scenario: OperatingScenario; onHourChange: (hour: number) => void; controls?: ReactNode };
+export type AnalyticsTab = 'overview' | 'alerts' | 'compare' | 'approvals';
+
+export interface AnalyticsOpsPanels {
+  activeTab: AnalyticsTab;
+  onTabChange: (tab: AnalyticsTab) => void;
+  alertCount: number;
+  criticalAlertCount: number;
+  engineLabel: string;
+  sessionLabel: string;
+  alertsPanel: ReactNode;
+  comparePanel: ReactNode;
+  approvalsPanel: ReactNode;
+}
+
+type Props = {
+  scenario: OperatingScenario;
+  onHourChange: (hour: number) => void;
+  controls?: ReactNode;
+  opsPanels?: AnalyticsOpsPanels;
+};
 const isLive = (scenario: OperatingScenario): scenario is LiveOperatingScenario =>
   'mode' in scenario && scenario.mode === 'live';
 type Metric = 'entrants' | 'transactions' | 'revenueCents';
@@ -124,10 +143,11 @@ function percentage(value: number, reference: number) {
   return (delta > 0 ? '+' : '') + delta.toFixed(1) + '%';
 }
 
-export function OperatingAnalytics({ scenario, onHourChange, controls }: Props) {
+export function OperatingAnalytics({ scenario, onHourChange, controls, opsPanels }: Props) {
   const [rankBy, setRankBy] = useState<'occupancy' | 'revenueCents'>('occupancy');
   const [showAll, setShowAll] = useState(false);
   const title = useId();
+  const activeTab: AnalyticsTab = opsPanels?.activeTab ?? 'overview';
   const { current, daily, series, zones, inventory, checkouts } = scenario;
   const live = isLive(scenario) ? scenario : undefined;
   const statusLabel = live?.status === 'preopen' ? '开店前' : live?.status === 'closed' ? '已闭店' : '营业中';
@@ -159,13 +179,50 @@ export function OperatingAnalytics({ scenario, onHourChange, controls }: Props) 
 
   return <section className="an-view" aria-labelledby={title}>
     <div className="an-inner">
-      <header className="an-header"><div><p className="an-kicker">YH TWINOPS / 经营分析</p>
+      <header className="an-header"><div><p className="an-kicker">YH TWINOPS / 经营分析与营运处置</p>
         <h2 id={title}>门店经营看板</h2>
-        <p>分时趋势、分区表现与营运风险</p></div>
-        <div className="an-context"><span className="an-badge">合成教学 · 非实时</span>
+        <p>分时趋势、分区表现、实时告警、分叉对比与审批沙盒</p></div>
+        <div className="an-context"><span className="an-badge">{opsPanels ? opsPanels.sessionLabel : '合成教学 · 非实时'}</span>
           <span>{scenario.date} · 北京时间（UTC+8）</span>
-          <span>{live ? `跟随时间 · ${dataTime} · ${statusLabel}` : `手动整点情景 · ${span(scenario.hour)}`}</span></div>
+          <span>{live ? `跟随时间 · ${dataTime} · ${statusLabel}` : `手动整点情景 · ${span(scenario.hour)}`}</span>
+          {opsPanels && <span>助手引擎 · {opsPanels.engineLabel} · 建议与推演，不直接执行门店操作</span>}
+        </div>
       </header>
+      {opsPanels && (
+        <nav className="an-ops-nav" aria-label="看板功能视图">
+          <SegmentedControl
+            className="an-ops-tabs"
+            aria-label="看板子页签"
+            value={activeTab}
+            onValueChange={(next) => {
+              if (next === 'overview' || next === 'alerts' || next === 'compare' || next === 'approvals') {
+                opsPanels.onTabChange(next);
+              }
+            }}
+          >
+            <SegmentedControlIndicator />
+            <SegmentedControlItem value="overview">经营总览</SegmentedControlItem>
+            <SegmentedControlItem value="alerts">
+              告警中心
+              {opsPanels.alertCount > 0 && (
+                <span className={`an-ops-badge ${opsPanels.criticalAlertCount > 0 ? 'is-critical' : 'is-warn'}`}>
+                  {opsPanels.alertCount}
+                </span>
+              )}
+            </SegmentedControlItem>
+            <SegmentedControlItem value="compare">方案对比</SegmentedControlItem>
+            <SegmentedControlItem value="approvals">审批沙盒</SegmentedControlItem>
+          </SegmentedControl>
+        </nav>
+      )}
+      {opsPanels && activeTab !== 'overview' ? (
+        <div className="an-ops-panel-host">
+          {activeTab === 'alerts' && opsPanels.alertsPanel}
+          {activeTab === 'compare' && opsPanels.comparePanel}
+          {activeTab === 'approvals' && opsPanels.approvalsPanel}
+        </div>
+      ) : (
+      <>
       {controls && <div className="an-operating-controls">{controls}</div>}
       <section className="an-brief" aria-label="本时段优先关注">
         <div><p className="an-kicker">值班提示 · {detailLabel}</p>
@@ -236,6 +293,8 @@ export function OperatingAnalytics({ scenario, onHourChange, controls }: Props) 
         </section>
       </div>
       <p className="an-source">数据口径：{scenario.provenance}。{live ? '累计仅含已模拟经过的分钟；整点预测不代表已发生。' : '手动情景展示完整时段与全日推演，不是已发生累计。'} 分区、收银与库存各按上方标注口径。</p>
+      </>
+      )}
     </div>
   </section>;
 }

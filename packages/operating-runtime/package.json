@@ -1,0 +1,15 @@
+{
+  "name": "@yh/operating-runtime",
+  "version": "0.1.0",
+  "description": "YH-TwinOps v3.2 pure deterministic live operations runtime kernel (shoppers, checkout queues, inventory ledger, incidents, replay, forked what-if)",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@yh/contracts": "0.1.0",
+    "@yh/twin-state": "0.1.0",
+    "zod": "3.23.8"
+  }
+}

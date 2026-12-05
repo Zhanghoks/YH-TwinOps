@@ -14,7 +14,9 @@
     "@fastify/cors": "10.0.1",
     "@yh/agent": "0.1.0",
     "@yh/contracts": "0.1.0",
+    "@yh/operating-runtime": "0.1.0",
     "@yh/twin-state": "0.1.0",
-    "fastify": "5.2.0"
+    "fastify": "5.2.0",
+    "zod": "3.23.8"
   }
 }

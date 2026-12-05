@@ -28,7 +28,7 @@ describe('peer workspaces with the real Agent', () => {
     const at = screen.getByTestId('scenario-time').textContent;
     select('3D 孪生');
     const agent = screen.getByRole('complementary', { name: '门店运营 Agent 对话框' });
-    await within(agent).findByText('浏览器本地规则（离线）');
+    await screen.findByText('离线规则');
     fireEvent.click(within(agent).getByRole('button', { name: /收银排队/ }));
     const reply = await within(agent).findByRole('article', { name: '助手回答' });
     const trace = within(reply).getByRole('button', { name: '展开证据与工具轨迹' });

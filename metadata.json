@@ -1,0 +1,6 @@
+{
+  "name": "YH-TwinOps",
+  "description": "YH-TwinOps 全店运营工作台：3D 门店数字孪生、运营分析、商品目录、规则/AI 门店助手与审批沙盒。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

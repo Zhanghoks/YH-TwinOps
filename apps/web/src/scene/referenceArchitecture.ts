@@ -135,10 +135,10 @@ export function buildReferenceArchitecture(fixtures: readonly Fixture[] = []): A
     add(`${id}-sign-post`, [f.x, 1.1, 35.2], [.07, 2.2, .07], steel);
     add(`${id}-sign-foot`, [f.x, .045, 35.2], [.32, .09, .32], dark);
     group();
-    // Individual longitudinal separators stop before the full-width southern walking strip.
+    // Individual longitudinal separators extend south from each counter centerline, leaving every walking aisle (f.x + 1.25) unobstructed.
     // They depict furniture only, not queue lengths, occupancy or an approved egress design.
-    for (const z of [43.1, 45.2]) add(`${id}-queue-separator-post-${z}`, [f.x + 1.25, .55, z], [.08, 1.1, .08], steel);
-    add(`${id}-queue-separator-rail`, [f.x + 1.25, .9, 44.15], [.08, .08, 2.1], '#87958e');
+    for (const z of [43.1, 45.2]) add(`${id}-queue-separator-post-${z}`, [f.x, .55, z], [.08, 1.1, .08], steel);
+    add(`${id}-queue-separator-rail`, [f.x, .9, 44.15], [.08, .08, 2.1], '#87958e');
   });
   // Short impulse tables occupy the checkout band's front edge, not the z[29,34] cross aisle.
   // They are generic decorative product blocks, never priced stock or operational fixtures.

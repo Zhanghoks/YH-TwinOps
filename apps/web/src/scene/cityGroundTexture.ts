@@ -11,31 +11,31 @@ export function cityGroundColor(x:number,z:number,width:number,depth:number):rea
  const dz=Math.min(Math.abs(z-north),Math.abs(z-south));
  if(dx<4.5||dz<5) {
   const centre=dx<.15||dz<.15;
-  return centre&&Math.floor((dx<dz?z:x)/5)%2===0?tint(175,177,156):tint(66,77,78);
+  return centre&&Math.floor((dx<dz?z:x)/5)%2===0?tint(198,198,184):tint(45,51,57);
  }
  if(!far) {
   const garden=(az>d+25&&az<d+50&&ax<w*.85)||(ax>w+28&&ax<w+36);
-  if(garden)return tint(88,114,74);
+  if(garden)return tint(66,100,56);
   const seam=Math.abs(x%5)<.09||Math.abs(z%5)<.09;
-  return seam?tint(122,133,125):tint(151,159,145);
+  return seam?tint(112,118,112):tint(138,142,134);
  }
  const gx=((x+512)%64+64)%64,gz=((z+512)%64+64)%64;
  if(gx<4||gz<4||gx>60||gz>60) {
   const stripe=(Math.min(gx,64-gx)<.20&&Math.floor(z/5)%2===0)||(Math.min(gz,64-gz)<.20&&Math.floor(x/5)%2===0);
-  return stripe?tint(172,175,153):tint(64,77,77);
+  return stripe?tint(192,194,180):tint(44,51,56);
  }
- if(gx<10||gz<10||gx>61||gz>61)return tint(143,151,138);
+ if(gx<10||gz<10||gx>61||gz>61)return tint(130,136,126);
  const blockX=Math.floor((x+512)/64),blockZ=Math.floor((z+512)/64);
  const park=((blockX*7+blockZ*11)%9+9)%9===0;
- if(park)return Math.abs(gx-35)<2||Math.abs(gz-35)<2?tint(147,155,133):tint(70,105,66);
+ if(park)return Math.abs(gx-35)<2||Math.abs(gz-35)<2?tint(138,144,126):tint(58,94,54);
  // A few inexpensive distant rooftop footprints avoid a blank ground between 3D blocks.
  const lx=(gx-10)%23,lz=(gz-10)%23;
  if(lx>3&&lx<19&&lz>3&&lz<19){
-  if(lx>17||lz>17)return tint(72,86,84);
+  if(lx>17||lz>17)return tint(62,74,76);
   const tone=((blockX+blockZ)%3+3)%3;
-  return tone===0?tint(114,111,98):tone===1?tint(96,113,115):tint(130,126,111);
+  return tone===0?tint(104,102,92):tone===1?tint(88,104,108):tint(118,114,102);
  }
- return tint(99,117,93);
+ return tint(84,104,78);
 }
 export function buildCityGroundPixels(width:number,depth:number,size=512,paddingX=260,paddingZ=300):Uint8Array {
  if(![width,depth].every(n=>Number.isFinite(n)&&n>=20)||!Number.isInteger(size)||size<16||size>1024||![paddingX,paddingZ].every(n=>Number.isFinite(n)&&n>=0))throw new RangeError('Invalid city ground map dimensions');

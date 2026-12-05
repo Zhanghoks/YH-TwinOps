@@ -1,0 +1,726 @@
+/* Agent 闭环演练面板：与主工作台 #fbfcfc + #16735b 翡翠深绿视觉语言保持一致 */
+
+.agent-shell-modebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--ba-line, #e7e9ed);
+  background: var(--ba-surface, #fff);
+  flex: none;
+  min-width: 0;
+}
+
+.agent-shell-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: #f2f4f3;
+  border: 1px solid #e3e7e5;
+  border-radius: 9px;
+  flex: none;
+}
+
+.agent-shell-mode-toggle [data-slot='segmented-control-item'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #5b6760;
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.agent-shell-mode-toggle [data-slot='segmented-control-item']:hover {
+  color: #25342b;
+}
+
+.agent-shell-mode-toggle [data-slot='segmented-control-item'][data-checked] {
+  background: #fff;
+  color: #16735b;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(23, 43, 37, 0.08);
+}
+
+.agent-shell-mode-caption {
+  font-size: 11px;
+  color: #707c75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.agent-shell-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.agent-shell-pane > .agent-dialog {
+  flex: 1;
+  min-height: 0;
+}
+
+.agent-shell-pane[hidden] {
+  display: none;
+}
+
+.agent-sim-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  background: #fbfcfc;
+  color: #262b33;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-sim-scroll {
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+}
+
+.agent-sim-scroll [data-slot='scroll-area-viewport'] {
+  height: 100%;
+  max-height: none;
+}
+
+.agent-sim-scroll [data-slot='scroll-area-content'] {
+  padding: 18px 18px 24px;
+}
+
+.agent-sim-scroll [data-slot='scroll-area-thumb'] {
+  background: #d2d8df;
+}
+
+/* 剧本目录 */
+.agent-sim-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.agent-sim-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 2px 4px;
+}
+
+.agent-sim-kicker {
+  font-size: 11px;
+  color: #16735b;
+  font-weight: 600;
+}
+
+.agent-sim-intro h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #223028;
+}
+
+.agent-sim-intro p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #5f6c64;
+}
+
+.agent-sim-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.agent-sim-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e2e6e4;
+  border-radius: 12px;
+  transition: border-color 0.16s ease;
+}
+
+.agent-sim-card:hover {
+  border-color: #b7c8be;
+}
+
+.agent-sim-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.agent-sim-card-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  background: #f2f6f4;
+  color: #16735b;
+}
+
+.agent-sim-card-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agent-sim-card-title-wrap strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #223028;
+  line-height: 1.35;
+}
+
+.agent-sim-card-meta {
+  font-size: 11px;
+  color: #6b7870;
+}
+
+.agent-sim-card-story {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #eef1ef;
+}
+
+.agent-sim-card-story > div {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.agent-sim-card-story dt {
+  font-size: 11px;
+  color: #707d75;
+  white-space: nowrap;
+}
+
+.agent-sim-card-story dd {
+  margin: 0;
+  color: #35423a;
+}
+
+.agent-sim-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+/* 演练进行中顶部进度栏 */
+.agent-sim-run-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid #e6eae8;
+}
+
+.agent-sim-run-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.agent-sim-run-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agent-sim-run-title strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #223028;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-sim-run-title span {
+  font-size: 11px;
+  color: #69766e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-sim-stepper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.agent-sim-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  color: #828e87;
+  background: #f5f7f6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-sim-step-idx {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  background: #e3e8e5;
+  color: #5b6860;
+}
+
+.agent-sim-step[data-state='done'] {
+  color: #16735b;
+  background: #edf6f3;
+}
+
+.agent-sim-step[data-state='done'] .agent-sim-step-idx {
+  background: #16735b;
+  color: #fff;
+}
+
+.agent-sim-step[data-state='working'] {
+  color: #223028;
+  font-weight: 600;
+  background: #e8f1ed;
+}
+
+.agent-sim-step[data-state='working'] .agent-sim-step-idx {
+  background: #263c31;
+  color: #fff;
+}
+
+/* 演练时间线内容 */
+.agent-sim-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.agent-sim-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e2e6e4;
+  border-radius: 12px;
+}
+
+.agent-sim-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eef1ef;
+}
+
+.agent-sim-block-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #263c31;
+}
+
+.agent-sim-clock {
+  font-size: 11px;
+  color: #6d7a72;
+  white-space: nowrap;
+}
+
+.agent-sim-loading {
+  margin: 0;
+  font-size: 12px;
+  color: #5d6a62;
+  line-height: 1.6;
+}
+
+.agent-sim-summary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #34413a;
+}
+
+.agent-sim-note {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #715a2d;
+  background: #fcf9f1;
+  border: 1px solid #ede5d3;
+  border-radius: 8px;
+}
+
+.agent-sim-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.agent-sim-kpi-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  background: #f8faf9;
+  border: 1px solid #eaeeec;
+  border-radius: 8px;
+}
+
+.agent-sim-kpi-label {
+  font-size: 11px;
+  color: #69766e;
+}
+
+.agent-sim-kpi-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2d25;
+}
+
+.agent-sim-kpi-prev {
+  font-size: 10px;
+  color: #7c8880;
+}
+
+.agent-sim-alert-line {
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #9b3526;
+  background: #fff4f2;
+  border: 1px solid #f5d8d3;
+  border-radius: 8px;
+}
+
+.agent-sim-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.agent-sim-turn-manager {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.agent-sim-turn-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #6d7a72;
+}
+
+.agent-sim-turn-meta strong {
+  font-weight: 600;
+  color: #354d3d;
+}
+
+.agent-sim-turn-manager .chat-bubble-user {
+  max-width: 92%;
+  background: #eef2ef;
+  color: #25342b;
+  padding: 10px 14px;
+  border-radius: 12px 12px 3px 12px;
+  border: 1px solid #e1e7e3;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.agent-sim-diagnosis-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agent-sim-diagnosis-body .answer-text {
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #313e37;
+}
+
+.agent-sim-guard-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  border: 1px solid #ede2c8;
+  background: #fdf9ef;
+  color: #745824;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.agent-sim-guard-box > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.agent-sim-guard-box strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+
+.agent-sim-guard-box p {
+  margin: 0;
+}
+
+.agent-sim-plan-headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.agent-sim-plan-headline strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2e26;
+}
+
+.agent-sim-verdict {
+  font-size: 11px;
+  font-weight: 600;
+  color: #16735b;
+}
+
+.agent-sim-verdict[data-verdict='rejected'],
+.agent-sim-verdict[data-verdict='worsened'] {
+  color: #b43b2a;
+}
+
+.agent-sim-verdict[data-verdict='marginal'] {
+  color: #8f6218;
+}
+
+.agent-sim-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.agent-sim-table th,
+.agent-sim-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid #eef1ef;
+  text-align: right;
+  vertical-align: middle;
+}
+
+.agent-sim-table thead th {
+  font-weight: 600;
+  color: #69766e;
+  border-bottom-color: #dde3e0;
+}
+
+.agent-sim-table tbody th,
+.agent-sim-table thead th:first-child {
+  text-align: left;
+  font-weight: 500;
+  color: #35423a;
+}
+
+.agent-sim-table tbody tr:last-child th,
+.agent-sim-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.agent-sim-delta {
+  font-weight: 600;
+  color: #4f5c54;
+}
+
+.agent-sim-delta[data-direction='improved'] {
+  color: #16735b;
+}
+
+.agent-sim-delta[data-direction='worsened'] {
+  color: #b43b2a;
+}
+
+.agent-sim-plan-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  font-size: 11px;
+  color: #65726a;
+}
+
+.agent-sim-approval-actions,
+.agent-sim-post-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.agent-sim-outcome-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.agent-sim-outcome-head strong {
+  font-size: 13px;
+  color: #16735b;
+}
+
+.agent-sim-outcome-head span {
+  font-size: 11px;
+  color: #6b7870;
+}
+
+.agent-sim-error {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #9e3324;
+  background: #fff3f1;
+  border: 1px solid #f4d3ce;
+  border-radius: 8px;
+}
+
+/* 底部控制栏 */
+.agent-sim-controls {
+  flex: none;
+  padding: 11px 16px;
+  background: #fff;
+  border-top: 1px solid #e6eae8;
+}
+
+.agent-sim-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.agent-sim-control-hint {
+  font-size: 11px;
+  color: #65726a;
+}
+
+.agent-sim-control-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 静态模式降级提示 */
+.agent-sim-unavailable {
+  justify-content: center;
+  align-items: center;
+  padding: 24px 18px;
+}
+
+.agent-sim-empty-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #e2e6e4;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agent-sim-empty-card h4 {
+  margin: 0;
+  font-size: 14px;
+  color: #223028;
+}
+
+.agent-sim-empty-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #5f6c64;
+}
+
+.agent-sim-empty-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1100px) {
+  .agent-shell-mode-caption {
+    display: none;
+  }
+  .agent-sim-stepper {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .agent-sim-step {
+    justify-content: center;
+    padding: 4px 3px;
+  }
+  .agent-sim-step > span:last-child {
+    display: none;
+  }
+}

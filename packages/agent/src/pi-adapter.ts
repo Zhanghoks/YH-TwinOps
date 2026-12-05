@@ -80,6 +80,10 @@ export function piToolSpecs(): Tool[] {
     },
     { name: 'compare_scenarios', description: '在当前快照上同种子对比基线/增开通道/调人三方案', parameters: obj({ seed: { type: 'number' } }) },
     { name: 'propose_action_plan', description: '生成待店长审批的任务草案（只写教学沙盒）', parameters: obj({ scenarioId: { type: 'string' }, scenario: scenarioSchema, seed: { type: 'number' } }, ['scenarioId', 'scenario']) },
+    { name: 'get_runtime_status', description: '查询当前实时模拟运行的虚拟时刻、营业阶段、今日 KPI 与离线盲区', parameters: obj({}) },
+    { name: 'query_runtime_events', description: '查询公开运营与异常事件时间线（不泄露未发生的隐藏计划）', parameters: obj({ type: { type: 'string' }, targetId: { type: 'string' }, limit: { type: 'number' } }) },
+    { name: 'get_checkout_status', description: '查询指定收银区的排队长度、开台数、到达/服务率与空闲持证员工', parameters: obj({ checkoutZoneId: { type: 'string' } }) },
+    { name: 'get_stock_context', description: '查询受跟踪试点货架/SKU 的货架与后仓库存、在途补货与未满足需求', parameters: obj({ sku: { type: 'string' }, fixtureId: { type: 'string' }, zoneId: { type: 'string' } }) },
   ];
 }
 
@@ -104,6 +108,10 @@ function executeToolCall(call: ToolCall, tools: AgentTools): { name: string; arg
     simulate_intervention: (args) => tools.simulate_intervention(args as { scenario: CheckoutScenario; seed?: number }),
     compare_scenarios: (args) => tools.compare_scenarios(args as { seed?: number }),
     propose_action_plan: (args) => tools.propose_action_plan(args as { scenarioId: string; scenario: CheckoutScenario; seed?: number }),
+    get_runtime_status: () => tools.get_runtime_status(),
+    query_runtime_events: (args) => tools.query_runtime_events(args as { type?: string; targetId?: string; limit?: number }),
+    get_checkout_status: (args) => tools.get_checkout_status(args as { checkoutZoneId?: string }),
+    get_stock_context: (args) => tools.get_stock_context(args as { sku?: string; fixtureId?: string; zoneId?: string }),
   };
   const fn = registry[call.name];
   if (fn === undefined) {

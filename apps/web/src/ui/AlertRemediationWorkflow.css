@@ -1,0 +1,501 @@
+/* 告警中心「异常处理工作流 · 临时仿真预演」Scoped 样式（沿用 ReviewTabs / OperatingAnalytics 设计语言） */
+.yh-workflow {
+  border: 1px solid #cfe0d8;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #f5faf7 0%, #ffffff 42%);
+  box-shadow: 0 2px 10px rgba(22, 115, 91, 0.06);
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.yh-workflow-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.yh-workflow-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.yh-workflow-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #e5f3ec;
+  border: 1px solid #c6e2d5;
+  color: #16735b;
+  display: grid;
+  place-items: center;
+}
+
+.yh-workflow-head h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--review-ink, #1f2622);
+}
+
+.yh-workflow-head p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--review-muted, #5e6a62);
+}
+
+.yh-workflow-stepper {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6f8f6;
+  border: 1px solid var(--review-line, #e2e6e1);
+}
+
+.yh-workflow-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--review-muted, #5e6a62);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.yh-workflow-step-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #e3e8e5;
+  color: #4f5d54;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.yh-workflow-step[data-state='active'] {
+  color: #135744;
+  font-weight: 650;
+  background: #e6f4ee;
+}
+
+.yh-workflow-step[data-state='active'] .yh-workflow-step-num {
+  background: #16735b;
+  color: #fff;
+}
+
+.yh-workflow-step[data-state='done'] {
+  color: #17664f;
+}
+
+.yh-workflow-step[data-state='done'] .yh-workflow-step-num {
+  background: #d0eadf;
+  color: #16664c;
+}
+
+.yh-workflow-step-sep {
+  color: #b5bfb9;
+  font-size: 11px;
+}
+
+.yh-workflow-candidates {
+  display: grid;
+  gap: 6px;
+}
+
+.yh-workflow-label {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--review-ink, #1f2622);
+}
+
+.yh-workflow-candidate-list {
+  display: grid;
+  gap: 6px;
+}
+
+.yh-workflow-candidate {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--review-line, #e2e6e1);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--review-ink, #1f2622);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.yh-workflow-candidate:hover {
+  background: #f8fbf9;
+  border-color: #b8d5c8;
+}
+
+.yh-workflow-candidate[data-selected='true'] {
+  border-color: #16735b;
+  background: #eef7f3;
+  box-shadow: inset 0 0 0 1px rgba(22, 115, 91, 0.2);
+}
+
+.yh-workflow-candidate-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.yh-workflow-candidate-main strong {
+  font-size: 12.5px;
+  font-weight: 640;
+  overflow-wrap: anywhere;
+}
+
+.yh-workflow-candidate-main span {
+  font-size: 11px;
+  color: var(--review-muted, #5e6a62);
+}
+
+.yh-workflow-pending-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed #e2c9a6;
+  border-radius: 10px;
+  background: #fffdf8;
+}
+
+.yh-workflow-pending-row strong {
+  font-size: 12px;
+  color: #6b4312;
+}
+
+.yh-workflow-pending-row small {
+  display: block;
+  font-size: 11px;
+  color: var(--review-muted, #5e6a62);
+}
+
+.yh-workflow-config {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--review-line, #e2e6e1);
+  background: #fafbfa;
+}
+
+.yh-workflow-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.yh-workflow-preset-card {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 9px 10px;
+  border: 1px solid var(--review-line, #e2e6e1);
+  border-radius: 9px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  color: var(--review-ink, #1f2622);
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.yh-workflow-preset-card:hover {
+  border-color: #9ec5b5;
+}
+
+.yh-workflow-preset-card[data-checked='true'] {
+  border-color: #16735b;
+  background: #edf7f2;
+}
+
+.yh-workflow-preset-card strong {
+  font-size: 12.5px;
+  font-weight: 660;
+}
+
+.yh-workflow-preset-card span {
+  font-size: 11px;
+  color: var(--review-muted, #5e6a62);
+  line-height: 1.4;
+}
+
+.yh-workflow-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.yh-workflow-horizon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--review-muted, #5e6a62);
+}
+
+.yh-workflow-horizon-chips {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.yh-workflow-result {
+  border: 1px solid #c9ddd3;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+  display: grid;
+}
+
+.yh-workflow-result-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  background: #f4f9f6;
+  border-bottom: 1px solid #ddebe4;
+  flex-wrap: wrap;
+}
+
+.yh-workflow-result-head[data-verdict='rejected'],
+.yh-workflow-result-head[data-verdict='worsened'] {
+  background: #fff5f3;
+  border-bottom-color: #f3d4ce;
+}
+
+.yh-workflow-result-head[data-verdict='marginal'] {
+  background: #fdfaf1;
+  border-bottom-color: #eee0be;
+}
+
+.yh-workflow-result-title {
+  display: grid;
+  gap: 3px;
+}
+
+.yh-workflow-result-title strong {
+  font-size: 13px;
+  color: var(--review-ink, #1f2622);
+}
+
+.yh-workflow-result-title span {
+  font-size: 11.5px;
+  color: var(--review-muted, #5e6a62);
+}
+
+.yh-workflow-result-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--review-muted, #5e6a62);
+  font-variant-numeric: tabular-nums;
+}
+
+.yh-workflow-result-body {
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.yh-workflow-table-wrap {
+  overflow-x: auto;
+}
+
+.yh-workflow-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.yh-workflow-table th,
+.yh-workflow-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #e7ece9;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.yh-workflow-table thead th {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--review-muted, #5e6a62);
+  background: #f8faf8;
+}
+
+.yh-workflow-table tbody tr:last-child td,
+.yh-workflow-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.yh-workflow-table tbody th {
+  font-weight: 600;
+  color: var(--review-ink, #1f2622);
+}
+
+.yh-workflow-cell-val {
+  display: block;
+  font-weight: 640;
+  color: var(--review-ink, #1f2622);
+}
+
+.yh-workflow-cell-std {
+  display: block;
+  font-size: 10px;
+  color: var(--review-muted, #5e6a62);
+}
+
+.yh-workflow-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.yh-workflow-delta[data-direction='improved'] {
+  background: #e6f5ee;
+  color: #136148;
+}
+
+.yh-workflow-delta[data-direction='worsened'] {
+  background: #fdebe8;
+  color: #9b2c23;
+}
+
+.yh-workflow-delta[data-direction='neutral'] {
+  background: #eef1ef;
+  color: #536058;
+}
+
+.yh-workflow-chart-card {
+  border: 1px solid var(--review-line, #e2e6e1);
+  border-radius: 10px;
+  padding: 10px;
+  background: #fafcfb;
+  display: grid;
+  gap: 6px;
+}
+
+.yh-workflow-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+}
+
+.yh-workflow-chart-head strong {
+  color: var(--review-ink, #1f2622);
+  font-weight: 640;
+}
+
+.yh-workflow-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--review-muted, #5e6a62);
+}
+
+.yh-workflow-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.yh-workflow-legend-line {
+  width: 16px;
+  height: 0;
+  border-top: 2px solid #16735b;
+  display: inline-block;
+}
+
+.yh-workflow-legend-line.is-baseline {
+  border-top-color: #b45309;
+  border-top-style: dashed;
+}
+
+.yh-workflow-svg {
+  width: 100%;
+  height: 92px;
+  display: block;
+}
+
+.yh-workflow-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--review-muted, #5e6a62);
+  font-variant-numeric: tabular-nums;
+}
+
+.yh-workflow-cost-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f5f7f5;
+  font-size: 11.5px;
+  color: var(--review-muted, #5e6a62);
+  font-variant-numeric: tabular-nums;
+}
+
+.yh-workflow-cost-strip strong {
+  color: var(--review-ink, #1f2622);
+}
+
+.yh-workflow-result-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--review-line, #e2e6e1);
+  background: #fafbfa;
+}
+
+.yh-workflow-result-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.yh-workflow-card-highlight {
+  border-color: #16735b;
+  box-shadow: 0 0 0 2px rgba(22, 115, 91, 0.14);
+}
